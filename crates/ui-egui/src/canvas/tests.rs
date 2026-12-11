@@ -579,7 +579,7 @@ fn canvas_menu_rows_follow_the_selection() {
         for (role, label, present) in [
             (Role::MenuItem, "Edit Text", shape_menu),
             (Role::MenuItem, "Edit Points", shape_menu && !matches!(case, Case::Line | Case::Several)),
-            (Role::MenuItem, "Change Picture…", matches!(case, Case::Picture)),
+            (Role::MenuItem, "Change Picture", matches!(case, Case::Picture)),
             (Role::MenuItem, "Lock", shape_menu && !matches!(case, Case::Locked)),
             (Role::MenuItem, "Unlock", matches!(case, Case::Locked)),
             (Role::MenuItemCheckBox, "Bullets", matches!(case, Case::Text)),

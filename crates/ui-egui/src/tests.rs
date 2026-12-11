@@ -804,6 +804,32 @@ fn the_canvas_renders_only_the_slide_when_nothing_is_off_it() {
 /// channel all run the commands; they put the text on the system clipboard, as Ctrl+C and
 /// Ctrl+X do.
 #[test]
+fn change_picture_from_clipboard_replaces_the_selected_picture() {
+    let mut harness = crate::test_harness::harness(Session::with_new(), Services::default());
+    harness.run_steps(2);
+    let old = deckcraft_render::Image { width: 2, height: 2, pixels: vec![255, 0, 0, 255].repeat(4) }.to_png();
+    let id = harness
+        .state_mut()
+        .session
+        .execute("insert.picture", &json!({"name": "old.png", "data": deckcraft_engine::cmd::base64_encode(&old)}))
+        .unwrap()["id"]
+        .as_u64()
+        .unwrap();
+    harness.state_mut().session.execute("edit.select", &json!({"ids": [id]})).unwrap();
+    let image = egui::ColorImage::filled([2, 2], egui::Color32::from_rgb(0, 255, 0));
+    let ctx = harness.ctx.clone();
+    assert_eq!(ClipboardHandle::of(&ctx).offer(&[ClipItem::Image(Arc::new(image))]).unwrap(), Written::Written);
+    assert!(harness.state_mut().change_picture_from_clipboard(&ctx).is_ok());
+    let selected = harness.state().session.active().unwrap().shape(deckcraft_model::ShapeId(id as u32)).unwrap();
+    let deckcraft_model::ShapeKind::Picture { fill } = &selected.kind else {
+        panic!("the selected shape remains a picture");
+    };
+    let media = harness.state().session.active().unwrap().doc.media(fill.media).unwrap();
+    let decoded = deckcraft_render::decode_image(&media.data).unwrap();
+    assert_eq!(decoded.get_pixel(0, 0).0, [0, 255, 0, 255]);
+}
+
+#[test]
 fn copied_picture_reaches_the_system_clipboard() {
     let mut harness = crate::test_harness::harness(Session::with_new(), Services::default());
     harness.run_steps(2);
