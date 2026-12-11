@@ -188,10 +188,16 @@ fn shape_items(app: &mut SlideApp, ui: &mut Ui) {
             MenuItem::command("app.changePictureFromClipboard").label(tl!("From Clipboard…")).enabled(has_image).show(ui);
         });
     }
-    for (label, id) in [("Link…", "hyperlink"), ("Edit Alt Text…", "altText")] {
-        if MenuItem::new(tl!(label)).show(ui).ran {
-            app.open_dialog(id, json!({}));
+    if MenuItem::new(tl!("Link…")).show(ui).ran {
+        app.open_dialog("hyperlink", json!({}));
+    }
+    if picture && MenuItem::new(tl!("Save as Picture…")).show(ui).ran {
+        if let Err(error) = app.save_selected_picture() {
+            app.set_status(error);
         }
+    }
+    if MenuItem::new(tl!("Edit Alt Text…")).show(ui).ran {
+        app.open_dialog("altText", json!({}));
     }
     for (label, id) in [("Set as Default Shape", "shape.setDefault"), ("Size and Position…", "shape.sizePosition")] {
         MenuItem::command(id).label(tl!(label)).show(ui);
