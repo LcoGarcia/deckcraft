@@ -4,6 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use craft::host::{PickId, PickRequest, Picked, WriteIntent};
+use craft::ui::runtime::commands::ClipboardHandle;
 use deckcraft_engine::cmd::file::{WRITABLE_EXTENSIONS, format_for_path, mark_saved_snapshot, save_bytes, writable_format_for_path};
 use deckcraft_model::Presentation;
 
@@ -417,6 +418,23 @@ impl SlideApp {
                 Err(e)
             }
         }
+    }
+
+    /// Whether the pass clipboard has an image that can replace the selected picture.
+    pub(crate) fn clipboard_has_image(&self, ctx: &egui::Context) -> bool {
+        ClipboardHandle::of(ctx).read_image().ok().flatten().is_some()
+    }
+
+    /// Change the selected picture from the pass's system clipboard.
+    pub(crate) fn change_picture_from_clipboard(&mut self, ctx: &egui::Context) -> Result<Value, String> {
+        let image =
+            ClipboardHandle::of(ctx).read_image().map_err(|error| error.to_string())?.ok_or_else(|| "The clipboard has no picture".to_string())?;
+        let size = [image.width as usize, image.height as usize];
+        let color = egui::ColorImage::from_rgba_unmultiplied(size, &image.rgba);
+        let png = super::keys::color_image_png(&color).map_err(|error| error.to_string())?;
+        self.session
+            .execute("picture.change", &json!({"name": "clipboard.png", "data": deckcraft_engine::cmd::base64_encode(&png)}))
+            .map_err(|error| error.to_string())
     }
 
     /// Pick a file for an insertion command at the current place.

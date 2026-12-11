@@ -322,6 +322,9 @@ impl SlideApp {
                 self.pick_and_run("picture", "smartArt.picture", p.clone());
             }
             "app.changePictureDialog" => self.pick_and_insert("picture", "picture.change"),
+            "app.changePictureFromClipboard" => {
+                return Err("Change Picture from Clipboard runs from the menu, which has the window".into());
+            }
             "app.insertAudioDialog" => self.pick_and_insert("audio", "insert.audio"),
             "app.reuseSlidesDialog" => {
                 let keep = p.get("keepFormatting").and_then(Value::as_bool).unwrap_or(false);
@@ -416,6 +419,11 @@ impl SlideApp {
             }
             "edit.copy" | "edit.cut" if fired.command.key_text().as_ref() == fired.command.id.as_str() => {
                 self.publish_clipboard(ctx, id == "edit.cut");
+            }
+            "app.changePictureFromClipboard" => {
+                if let Err(error) = self.change_picture_from_clipboard(ctx) {
+                    self.set_status(error);
+                }
             }
             "file.save" if fired.command.params.get("path").is_none() => self.save(),
             "show.fromStart" => self.start_show(self.show_start_index(), false),
